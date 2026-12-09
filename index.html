@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Continuous Black Cursor Snake</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      font-family: system-ui, sans-serif;
+      display: grid;
+      place-items: center;
+      background: #ffffff;
+      color: #000000;
+    }
+    #snake-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+  </style>
+</head>
+<body>
+  <h1>Move your mouse around!</h1>
+  <canvas id="snake-canvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById('snake-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const POINT_COUNT = 18;   // Length of the snake
+    const SPEED = 0.35;       // Smoothness
+    const MAX_WIDTH = 7;      // Thickness at the head (px)
+
+    const mouse = { x: -100, y: -100 };
+    const points = Array.from({ length: POINT_COUNT }, () => ({ x: -100, y: -100 }));
+    let isVisible = false;
+
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.scale(dpr, dpr);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isVisible) {
+        points.forEach((p) => { p.x = e.clientX; p.y = e.clientY; });
+        isVisible = true;
+        canvas.style.opacity = '1';
+      }
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    });
+
+    document.addEventListener('mouseleave', () => {
+      isVisible = false;
+      canvas.style.opacity = '0';
+    });
+
+    function animate() {
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      let targetX = mouse.x;
+      let targetY = mouse.y;
+
+      for (let i = 0; i < points.length; i++) {
+        points[i].x += (targetX - points[i].x) * SPEED;
+        points[i].y += (targetY - points[i].y) * SPEED;
+        targetX = points[i].x;
+        targetY = points[i].y;
+      }
+
+      // Draw continuous tapered black body
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#000000';
+
+      for (let i = 0; i < points.length - 1; i++) {
+        const p1 = points[i];
+        const p2 = points[i + 1];
+        const ratio = (points.length - i) / points.length;
+
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.lineWidth = Math.max(1, MAX_WIDTH * ratio);
+        ctx.stroke();
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
